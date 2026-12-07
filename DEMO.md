@@ -16,6 +16,18 @@ Say the product name as Cursor. The audience for this kickoff is evaluating Curs
 4. Run the ticket once. Close that pull request without merging, so `main` stays on this seed. Keep the pull request tab. If the live agent is still working when you need to show a diff, review the dry run and say that is the dry run.
 5. Ask for extra usage before the rehearsal. A cloud run plus Bugbot spends it.
 
+## Reset after a dry run
+
+Do not ask an agent to restore the seed. Use the script:
+
+```bash
+./scripts/reset-demo.sh
+```
+
+It closes open pull requests without merging, deletes their remote branches, keeps [issue #1](https://github.com/pontuspalmenas/campaign-gate/issues/1) open with the body from `docs/demo-issue.md`, and checks that `main` is still the first commit. If someone merged a dry run, it tries to force-push the seed back onto `main` (branch protection may block that).
+
+On interview day, close the dry-run PR yourself and keep that browser tab as the fallback. Run the script only when you want a clean re-run.
+
 The fallback you can trust without an automation: in the Agents Window, start a Cloud Agent on the open issue and choose Composer. The issue is already specified. Composer is the right model. Name Grok and a frontier model as the other choices, and say when you would switch: a frontier model when the design is still ambiguous, Composer when the acceptance criteria are this tight.
 
 GitHub will not let you approve your own pull request. Review one decision out loud, then merge once CI is green. Say that an Adobe team would require a different person. Branch protection requires the `ci` check. It does not require a second approving review, because this account is the only reviewer.
