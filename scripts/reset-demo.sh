@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Restore Campaign Gate to the presenter seed after a dry run.
 # Prefer this over asking an agent to reset.
+#
+# Safe by design:
+# - Closes open PRs without merging (dry-run leftovers).
+# - Never rewrites main back to the repo's first commit (that would delete this script).
+# - Only restores product files when the demo fixture is dirty (e.g. gates landed on main).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -8,17 +13,21 @@ cd "$ROOT"
 
 REPO="${DEMO_REPO:-pontuspalmenas/campaign-gate}"
 ISSUE="${DEMO_ISSUE:-1}"
-SEED_SHA="$(git rev-list --max-parents=0 HEAD)"
+# Frozen product fixture. Tooling commits on main after this are fine.
+SEED_SHA="${DEMO_SEED_SHA:-$(git rev-list --max-parents=0 HEAD)}"
 SEED_SHORT="${SEED_SHA:0:7}"
+PRODUCT_PATHS=(src index.html)
 
 if ! command -v gh >/dev/null; then
   echo "gh is required" >&2
   exit 1
 fi
 
-echo "==> Seed commit: $SEED_SHORT"
+echo "==> Product seed: $SEED_SHORT"
 echo "==> Repo: $REPO"
 echo
+
+git fetch origin main --quiet
 
 # Close open pull requests without merging.
 mapfile -t OPEN_PRS < <(gh pr list --repo "$REPO" --state open --json number,title,headRefName --jq '.[] | [.number, .headRefName, .title] | @tsv')
@@ -61,25 +70,43 @@ if [[ -n "$BODY_FILE" ]]; then
   gh issue edit "$ISSUE" --repo "$REPO" --body-file "$BODY_FILE" >/dev/null
 fi
 
-# Ensure local and origin/main match the seed.
-git fetch origin main --quiet
+demo_dirty() {
+  # Agent implemented the ticket onto main.
+  if git cat-file -e "origin/main:src/gates.ts" 2>/dev/null; then
+    return 0
+  fi
+  # Product tree drifted from the frozen seed.
+  if ! git diff --quiet "$SEED_SHA" origin/main -- "${PRODUCT_PATHS[@]}"; then
+    return 0
+  fi
+  return 1
+}
+
 MAIN_SHA="$(git rev-parse origin/main)"
-if [[ "$MAIN_SHA" == "$SEED_SHA" ]]; then
-  echo "origin/main is still the seed. Nothing to restore."
-else
-  echo "origin/main moved to ${MAIN_SHA:0:7}. Restoring seed on main."
-  echo "Branch protection may reject a direct push. If this fails, open a restore PR manually."
-  git checkout main >/dev/null 2>&1 || git checkout -B main origin/main
-  git reset --hard "$SEED_SHA"
-  if git push --force-with-lease origin main; then
-    echo "main restored to $SEED_SHORT"
-  else
-    echo "Force-push to main failed. Create a branch from the seed and open a PR that resets the tree." >&2
+MAIN_SHORT="${MAIN_SHA:0:7}"
+
+if demo_dirty; then
+  echo "Demo product files on origin/main ($MAIN_SHORT) differ from seed $SEED_SHORT."
+  BRANCH="cursor/restore-demo-seed-$(date +%Y%m%d%H%M%S)"
+  git checkout -B "$BRANCH" origin/main
+  git checkout "$SEED_SHA" -- "${PRODUCT_PATHS[@]}"
+  if git diff --quiet --cached && git diff --quiet; then
+    echo "Nothing to restore after checkout; unexpected state." >&2
     exit 1
   fi
+  git commit -m "Restore Campaign Gate product seed for the demo"
+  git push -u origin "$BRANCH"
+  PR_URL="$(gh pr create --repo "$REPO" --base main --head "$BRANCH" \
+    --title "Restore demo product seed" \
+    --body "Dry-run or merge left product files ahead of the presenter seed. This restores \`src/\` and \`index.html\` from \`$SEED_SHORT\` and leaves tooling (including \`scripts/reset-demo.sh\`) intact.")"
+  echo "Opened restore PR: $PR_URL"
+  echo "Merge that PR, then re-run ./scripts/reset-demo.sh if you still have agent branches open."
+  exit 0
 fi
 
-git checkout main >/dev/null 2>&1 || true
+echo "origin/main product tree matches the seed (tooling commits on main are fine)."
+
+git checkout main >/dev/null 2>&1 || git checkout -B main origin/main
 git reset --hard origin/main >/dev/null
 
 if [[ -e src/gates.ts ]]; then
@@ -89,6 +116,6 @@ fi
 
 echo
 echo "Demo ready:"
-echo "  main  $SEED_SHORT"
+echo "  main  $MAIN_SHORT (product seed $SEED_SHORT)"
 echo "  issue https://github.com/$REPO/issues/$ISSUE"
 echo "  page  should still Publish with no checklist"

@@ -24,7 +24,7 @@ Do not ask an agent to restore the seed. Use the script:
 ./scripts/reset-demo.sh
 ```
 
-It closes open pull requests without merging, deletes their remote branches, keeps [issue #1](https://github.com/pontuspalmenas/campaign-gate/issues/1) open with the body from `docs/demo-issue.md`, and checks that `main` is still the first commit. If someone merged a dry run, it tries to force-push the seed back onto `main` (branch protection may block that).
+It closes open pull requests without merging, deletes their remote branches, and keeps [issue #1](https://github.com/pontuspalmenas/campaign-gate/issues/1) open with the body from `docs/demo-issue.md`. It does **not** rewind `main` to the first commit (that would delete this script and other tooling). It only restores product files (`src/`, `index.html`) when those differ from the seed—for example after a dry run was merged—by opening a restore PR.
 
 On interview day, close the dry-run PR yourself and keep that browser tab as the fallback. Run the script only when you want a clean re-run.
 
