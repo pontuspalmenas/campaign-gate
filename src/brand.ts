@@ -4,6 +4,7 @@ export const APPROVED_BRAND_COLORS = [
   "#F7F4EF",
   "#C4371A",
   "#1E4ED8",
+  "#FFFFFF",
 ] as const;
 
 export function isApprovedBrandColor(color: string): boolean {
