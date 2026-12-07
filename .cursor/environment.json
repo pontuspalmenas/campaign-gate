@@ -1,0 +1,10 @@
+{
+  "name": "campaign-gate",
+  "install": "npm ci",
+  "terminals": [
+    {
+      "name": "web",
+      "command": "npm run dev"
+    }
+  ]
+}
