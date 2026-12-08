@@ -92,6 +92,9 @@ if demo_dirty; then
   echo "Demo product files on origin/main ($MAIN_SHORT) differ from seed $SEED_SHORT."
   BRANCH="cursor/restore-demo-seed-$(date +%Y%m%d%H%M%S)"
   git checkout -B "$BRANCH" origin/main
+  # checkout updates files that exist in the seed; it does not delete files
+  # added later (e.g. src/gates.ts). Replace the product tree explicitly.
+  git rm -rf src >/dev/null
   git checkout "$SEED_SHA" -- src index.html
   if git diff --quiet --cached && git diff --quiet; then
     echo "Nothing to restore after checkout; unexpected state." >&2
