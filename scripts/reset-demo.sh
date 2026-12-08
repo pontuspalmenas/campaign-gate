@@ -2,6 +2,10 @@
 # Restore Campaign Gate to the presenter seed after a dry run.
 # Prefer this over asking an agent to reset.
 #
+# Run:  ./scripts/reset-demo.sh
+# Your interactive shell can be zsh (macOS default). The shebang still
+# starts Bash. This script stays compatible with macOS Bash 3.2.
+#
 # Safe by design:
 # - Closes open PRs without merging (dry-run leftovers).
 # - Never rewrites main back to the repo's first commit (that would delete this script).
@@ -15,8 +19,7 @@ REPO="${DEMO_REPO:-pontuspalmenas/campaign-gate}"
 ISSUE="${DEMO_ISSUE:-1}"
 # Frozen product fixture. Tooling commits on main after this are fine.
 SEED_SHA="${DEMO_SEED_SHA:-$(git rev-list --max-parents=0 HEAD)}"
-SEED_SHORT="${SEED_SHA:0:7}"
-PRODUCT_PATHS=(src index.html)
+SEED_SHORT="$(printf '%.7s' "$SEED_SHA")"
 
 if ! command -v gh >/dev/null; then
   echo "gh is required" >&2
@@ -30,42 +33,42 @@ echo
 git fetch origin main --quiet
 
 # Close open pull requests without merging.
-mapfile -t OPEN_PRS < <(gh pr list --repo "$REPO" --state open --json number,title,headRefName --jq '.[] | [.number, .headRefName, .title] | @tsv')
-if ((${#OPEN_PRS[@]} == 0)); then
+# Avoid mapfile: macOS still ships Bash 3.2.
+OPEN_PRS="$(gh pr list --repo "$REPO" --state open --json number,title,headRefName --jq '.[] | [.number, .headRefName, .title] | @tsv')"
+if [ -z "$OPEN_PRS" ]; then
   echo "No open pull requests."
 else
-  for row in "${OPEN_PRS[@]}"; do
-    number="${row%%$'\t'*}"
-    rest="${row#*$'\t'}"
-    branch="${rest%%$'\t'*}"
-    title="${rest#*$'\t'}"
+  while IFS="$(printf '\t')" read -r number branch title; do
+    [ -z "$number" ] && continue
     echo "Closing PR #$number ($branch): $title"
     gh pr close "$number" --repo "$REPO" --comment "Demo reset: closing without merge so main stays on the seed." >/dev/null
-    if [[ -n "$branch" && "$branch" != "main" ]]; then
+    if [ -n "$branch" ] && [ "$branch" != "main" ]; then
       if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
         echo "  Deleting remote branch $branch"
         git push origin --delete "$branch" >/dev/null
       fi
     fi
-  done
+  done <<EOF
+$OPEN_PRS
+EOF
 fi
 
 # Keep issue #1 open with the accepted demo body.
-if [[ -f docs/demo-issue.md ]]; then
+if [ -f docs/demo-issue.md ]; then
   BODY_FILE="docs/demo-issue.md"
 else
   BODY_FILE=""
 fi
 
 STATE="$(gh issue view "$ISSUE" --repo "$REPO" --json state --jq .state)"
-if [[ "$STATE" == "CLOSED" ]]; then
+if [ "$STATE" = "CLOSED" ]; then
   echo "Reopening issue #$ISSUE"
   gh issue reopen "$ISSUE" --repo "$REPO" >/dev/null
 else
   echo "Issue #$ISSUE is already open."
 fi
 
-if [[ -n "$BODY_FILE" ]]; then
+if [ -n "$BODY_FILE" ]; then
   echo "Refreshing issue #$ISSUE body from $BODY_FILE"
   gh issue edit "$ISSUE" --repo "$REPO" --body-file "$BODY_FILE" >/dev/null
 fi
@@ -76,20 +79,20 @@ demo_dirty() {
     return 0
   fi
   # Product tree drifted from the frozen seed.
-  if ! git diff --quiet "$SEED_SHA" origin/main -- "${PRODUCT_PATHS[@]}"; then
+  if ! git diff --quiet "$SEED_SHA" origin/main -- src index.html; then
     return 0
   fi
   return 1
 }
 
 MAIN_SHA="$(git rev-parse origin/main)"
-MAIN_SHORT="${MAIN_SHA:0:7}"
+MAIN_SHORT="$(printf '%.7s' "$MAIN_SHA")"
 
 if demo_dirty; then
   echo "Demo product files on origin/main ($MAIN_SHORT) differ from seed $SEED_SHORT."
   BRANCH="cursor/restore-demo-seed-$(date +%Y%m%d%H%M%S)"
   git checkout -B "$BRANCH" origin/main
-  git checkout "$SEED_SHA" -- "${PRODUCT_PATHS[@]}"
+  git checkout "$SEED_SHA" -- src index.html
   if git diff --quiet --cached && git diff --quiet; then
     echo "Nothing to restore after checkout; unexpected state." >&2
     exit 1
@@ -109,7 +112,7 @@ echo "origin/main product tree matches the seed (tooling commits on main are fin
 git checkout main >/dev/null 2>&1 || git checkout -B main origin/main
 git reset --hard origin/main >/dev/null
 
-if [[ -e src/gates.ts ]]; then
+if [ -e src/gates.ts ]; then
   echo "src/gates.ts is still present on the working tree. Demo seed is wrong." >&2
   exit 1
 fi
