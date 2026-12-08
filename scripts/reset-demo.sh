@@ -30,15 +30,13 @@ echo
 git fetch origin main --quiet
 
 # Close open pull requests without merging.
-mapfile -t OPEN_PRS < <(gh pr list --repo "$REPO" --state open --json number,title,headRefName --jq '.[] | [.number, .headRefName, .title] | @tsv')
-if ((${#OPEN_PRS[@]} == 0)); then
+# Avoid mapfile: macOS still ships Bash 3.2.
+OPEN_PRS="$(gh pr list --repo "$REPO" --state open --json number,title,headRefName --jq '.[] | [.number, .headRefName, .title] | @tsv')"
+if [[ -z "$OPEN_PRS" ]]; then
   echo "No open pull requests."
 else
-  for row in "${OPEN_PRS[@]}"; do
-    number="${row%%$'\t'*}"
-    rest="${row#*$'\t'}"
-    branch="${rest%%$'\t'*}"
-    title="${rest#*$'\t'}"
+  while IFS=$'\t' read -r number branch title; do
+    [[ -z "$number" ]] && continue
     echo "Closing PR #$number ($branch): $title"
     gh pr close "$number" --repo "$REPO" --comment "Demo reset: closing without merge so main stays on the seed." >/dev/null
     if [[ -n "$branch" && "$branch" != "main" ]]; then
@@ -47,7 +45,7 @@ else
         git push origin --delete "$branch" >/dev/null
       fi
     fi
-  done
+  done <<< "$OPEN_PRS"
 fi
 
 # Keep issue #1 open with the accepted demo body.
