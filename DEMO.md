@@ -14,8 +14,10 @@ Say the product name as Cursor when the Adobe brief expects it. In the product U
 
 | Altitude | What it is | Demo use |
 | --- | --- | --- |
-| **Ticket** | One issue → one worker → one PR | Issue #1: release checklist |
+| **Ticket** | One GitHub issue → one worker → one PR | Issue #1: release checklist |
 | **Project** | Durable goal, shared context, coordinator that fans out workers | The container you start from; the Adobe trial story |
+
+**System of record for the ticket is GitHub Issues only.** Do not mirror #1 into the Project task board, and do not ask the coordinator to keep Issues and Project tasks in sync. Project Context (preferences / notes) is for how the coordinator works; issue #1 is the work item. Syncing both is what makes dry runs feel janky.
 
 Issue #1 alone is still a valid Cloud Agent demo. Putting it **inside a Project** is what matches the webcasts: you steer the coordinator; workers implement.
 
@@ -29,12 +31,13 @@ Do **not** make the live path a multi-worker migration. One coordinator message,
    - Name: `Campaign Gate` (or similar).
    - Workspace: `pontuspalmenas/campaign-gate`.
    - Coordinator model: a strong reasoning model (Grok 4.7 or your preferred frontier). Workers for tight tickets can still be Composer.
-4. Seed Project context once (Preferences / notes), in plain lines, for example:
+4. Seed Project context once (Preferences), in plain lines, for example:
    - Implement only the GitHub issue named in the kickoff.
+   - GitHub Issues are the work items; do not mirror them into Project tasks.
    - Do not edit `src/campaign.ts` to make the hero pass.
    - Do not merge. Do not edit `.github/`, `AGENTS.md`, or `.cursor/` unless asked.
    - Prefer Composer for a fully specified ticket; escalate the model if requirements are ambiguous.
-   - Open a non-draft PR, run `npm test` and `npm run build`, leave CI and Bugbot for the human.
+   - Open a non-draft PR that references the issue without Fixes/Closes/Resolves; run `npm test` and `npm run build`; leave CI and Bugbot for the human.
 5. Optional: ask the coordinator to watch the repo’s PRs or a Slack channel (subscriptions / Listening). Only if a rehearsal proves it. Not required for the kickoff.
 6. Dry-run from the **Project**: tell the coordinator to implement issue #1 with one worker. Close that PR without merging. Keep the tab. Confirm you stayed in the coordinator chat while a worker appeared under the Project.
 7. Rehearse the **fallback**: start a Cloud Agent directly on issue #1 if Projects misbehaves.
@@ -42,7 +45,9 @@ Do **not** make the live path a multi-worker migration. One coordinator message,
 
 ## Reset after a dry run
 
-Do not ask an agent to restore the seed. Use the script:
+**Prefer never merging the gates PR during rehearsals.** Closing the PR without merge leaves issue #1 untouched, so its timeline stays quiet. Merging a PR that says `Fixes #1` / `Closes #1` / `Resolves #1` auto-closes the issue; the reset script then reopens it and the history grows. That is the jank in your screenshot.
+
+Do not ask an agent to restore the seed. Use the script when you need cleanup:
 
 ```bash
 ./scripts/reset-demo.sh
@@ -50,9 +55,14 @@ Do not ask an agent to restore the seed. Use the script:
 
 Run it as a program (`./scripts/...`), not with `source` / `.`. Your login shell can be zsh; the shebang starts Bash. The script is written for macOS Bash 3.2.
 
-It closes open pull requests without merging, deletes their remote branches, and keeps [issue #1](https://github.com/pontuspalmenas/campaign-gate/issues/1) open with the body from `docs/demo-issue.md`. It does **not** rewind `main` to the first commit (that would delete this script and other tooling). It only restores product files (`src/`, `index.html`) when those differ from the seed—for example after a dry run was merged—by opening a restore PR.
+What it does:
 
-On interview day, close the dry-run PR yourself and keep that browser tab as the fallback. Run the script only when you want a clean re-run.
+1. Closes open pull requests without merging and deletes their remote branches.
+2. Reopens issue #1 **only if it is closed** (does not rewrite the body every run).
+3. Does **not** rewind `main` to the first commit (that would delete this script and other tooling).
+4. Restores product files (`src/`, `index.html`) from the seed only when those differ from `origin/main`—for example after a dry run was merged—by opening a restore PR.
+
+On interview day, close the dry-run PR yourself and keep that browser tab as the fallback. Run the script only when you want a clean re-run. Ignore the Project task board for reset; leave it empty or treat it as disposable scratch.
 
 ## Live surfaces
 
@@ -86,6 +96,7 @@ Use something this short:
 
 ```text
 Implement GitHub issue #1 in this repo.
+https://github.com/pontuspalmenas/campaign-gate/issues/1
 
 Constraints:
 - One worker only for this ticket
@@ -93,8 +104,10 @@ Constraints:
 - Do not edit src/campaign.ts to make the hero pass
 - Do not merge
 - Do not change .github/, AGENTS.md, or .cursor/
+- Do not create or sync Project tasks for this ticket; the GitHub issue is the only work item
 - Run npm test and npm run build
-- Open a PR that references #1
+- Open a non-draft PR that references #1 in the body
+- Do not use Fixes / Closes / Resolves (keep issue #1 open)
 ```
 
 ## If they ask what you left out
@@ -107,3 +120,5 @@ Automations are the always-on form of the same handoff (issue comment → worker
 - Do not depend on remote desktop or a tunnel to the agent VM.
 - Do not route the story through Linear unless it is already connected and rehearsed.
 - Do not treat Projects as a replacement for Bugbot or branch protection.
+- Do not keep a Project task list in sync with GitHub Issues for this demo.
+- Do not merge rehearsal PRs that close issue #1 unless you accept timeline noise.
