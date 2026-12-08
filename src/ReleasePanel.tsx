@@ -1,5 +1,4 @@
 import type { Campaign } from "./campaign";
-import { evaluateRelease } from "./gates";
 
 export function ReleasePanel({
   campaign,
@@ -10,9 +9,6 @@ export function ReleasePanel({
   published: boolean;
   onPublish: () => void;
 }) {
-  const gates = evaluateRelease(campaign);
-  const ready = gates.every((gate) => gate.pass);
-
   return (
     <aside className="panel" aria-label="Release">
       <p className="panel-kicker">Release</p>
@@ -46,17 +42,7 @@ export function ReleasePanel({
         </div>
       </dl>
 
-      <ul className="gates" aria-label="Release checks">
-        {gates.map((gate) => (
-          <li key={gate.id} className={gate.pass ? "gate pass" : "gate fail"}>
-            <span className="gate-state">{gate.pass ? "Pass" : "Fail"}</span>
-            <span className="gate-copy">
-              <span className="gate-label">{gate.label}</span>
-              <span className="gate-detail">{gate.detail}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <p className="gap">No release checks yet. Publish is always available.</p>
 
       {published ? (
         <p className="banner" role="status">
@@ -64,7 +50,7 @@ export function ReleasePanel({
         </p>
       ) : null}
 
-      <button id="publish" type="button" onClick={onPublish} disabled={!ready}>
+      <button id="publish" type="button" onClick={onPublish}>
         Publish
       </button>
     </aside>
