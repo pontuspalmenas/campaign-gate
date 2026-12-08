@@ -24,6 +24,8 @@ Do not ask an agent to restore the seed. Use the script:
 ./scripts/reset-demo.sh
 ```
 
+Run it as a program (`./scripts/...`), not with `source` / `.`. Your login shell can be zsh; the shebang starts Bash. The script is written for macOS Bash 3.2.
+
 It closes open pull requests without merging, deletes their remote branches, and keeps [issue #1](https://github.com/pontuspalmenas/campaign-gate/issues/1) open with the body from `docs/demo-issue.md`. It does **not** rewind `main` to the first commit (that would delete this script and other tooling). It only restores product files (`src/`, `index.html`) when those differ from the seed—for example after a dry run was merged—by opening a restore PR.
 
 On interview day, close the dry-run PR yourself and keep that browser tab as the fallback. Run the script only when you want a clean re-run.
