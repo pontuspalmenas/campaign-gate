@@ -10,6 +10,11 @@
 # - Closes open PRs without merging (dry-run leftovers).
 # - Never rewrites main back to the repo's first commit (that would delete this script).
 # - Only restores product files when the demo fixture is dirty (e.g. gates landed on main).
+# - Reopens issue #1 only when closed; does not rewrite the issue body every run
+#   (body rewrites and close/reopen churn clutter the issue timeline).
+#
+# Prefer not merging the gates PR during rehearsals. A merge that uses
+# Fixes/Closes/Resolves #1 is what forces reopen noise.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -53,24 +58,25 @@ $OPEN_PRS
 EOF
 fi
 
-# Keep issue #1 open with the accepted demo body.
-if [ -f docs/demo-issue.md ]; then
-  BODY_FILE="docs/demo-issue.md"
-else
-  BODY_FILE=""
-fi
-
+# Keep issue #1 open. Do not rewrite the body on every reset — that adds timeline
+# noise and fights GitHub's "Fixes #N" close behavior. To refresh the canonical
+# body after you edit docs/demo-issue.md, set DEMO_REFRESH_ISSUE_BODY=1.
 STATE="$(gh issue view "$ISSUE" --repo "$REPO" --json state --jq .state)"
 if [ "$STATE" = "CLOSED" ]; then
-  echo "Reopening issue #$ISSUE"
+  echo "Reopening issue #$ISSUE (closed by a merged Fixes/Closes PR)"
   gh issue reopen "$ISSUE" --repo "$REPO" >/dev/null
 else
   echo "Issue #$ISSUE is already open."
 fi
 
-if [ -n "$BODY_FILE" ]; then
-  echo "Refreshing issue #$ISSUE body from $BODY_FILE"
-  gh issue edit "$ISSUE" --repo "$REPO" --body-file "$BODY_FILE" >/dev/null
+if [ "${DEMO_REFRESH_ISSUE_BODY:-0}" = "1" ]; then
+  if [ -f docs/demo-issue.md ]; then
+    echo "Refreshing issue #$ISSUE body from docs/demo-issue.md (DEMO_REFRESH_ISSUE_BODY=1)"
+    gh issue edit "$ISSUE" --repo "$REPO" --body-file docs/demo-issue.md >/dev/null
+  else
+    echo "DEMO_REFRESH_ISSUE_BODY=1 but docs/demo-issue.md is missing" >&2
+    exit 1
+  fi
 fi
 
 demo_dirty() {
