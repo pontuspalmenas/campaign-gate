@@ -4,17 +4,41 @@ Thirty minutes, mostly in the product. One slide is enough if you want a title. 
 
 ## What the room should understand
 
-A content team has a hero ready for the homepage. Brand, contrast, and legal are all wrong, and nothing stops Publish. You hand that gap to a Cloud Agent as a written issue. A different reviewer looks at the pull request. You decide whether it merges. CI is what proves the tests passed.
+A content team has a hero ready for the homepage. Brand, contrast, and legal are all wrong, and nothing stops Publish. You do not open a worker chat and babysit the diff. You talk to a **Project coordinator**. It plans, delegates a Cloud Agent worker, and brings the pull request back. Bugbot reviews. CI proves the tests. You decide the merge.
 
-Say the product name as Cursor. The audience for this kickoff is evaluating Cursor.
+Line to land (from SpaceXSI’s Meet Grok Build framing): most people should spend their time talking to the coordinator, not to every worker.
+
+Say the product name as Cursor when the Adobe brief expects it. In the product UI and docs, the surface is Grok Build / Projects.
+
+## Two altitudes (use both)
+
+| Altitude | What it is | Demo use |
+| --- | --- | --- |
+| **Ticket** | One issue → one worker → one PR | Issue #1: release checklist |
+| **Project** | Durable goal, shared context, coordinator that fans out workers | The container you start from; the Adobe trial story |
+
+Issue #1 alone is still a valid Cloud Agent demo. Putting it **inside a Project** is what matches the webcasts: you steer the coordinator; workers implement.
+
+Do **not** make the live path a multi-worker migration. One coordinator message, one worker for #1, is enough to prove the model. Save “overnight / many workstreams” for the narrative while you wait.
 
 ## Before you walk in
 
-1. Connect this GitHub repo in Cursor and save a Cloud Agent environment for it. The repo already has `.cursor/environment.json` (`npm ci`, then `npm run dev`).
-2. Turn Bugbot on for the repo. Leave Autofix off, so the review comment stays yours to accept.
-3. Optional, only if a rehearsal proves it: an automation whose trigger is a GitHub issue comment containing `ready for agent`. The issue-label trigger has been missing from the Automations UI. Do not depend on it.
-4. Run the ticket once. Close that pull request without merging, so `main` stays on this seed. Keep the pull request tab. If the live agent is still working when you need to show a diff, review the dry run and say that is the dry run.
-5. Ask for extra usage before the rehearsal. A cloud run plus Bugbot spends it.
+1. Connect this GitHub repo and keep the Cloud Agent environment healthy (`npm ci`, `npm run dev`).
+2. Turn Bugbot on for the repo. Leave Autofix off.
+3. Create a **Project** in the Agents Window sidebar (New Project).
+   - Name: `Campaign Gate` (or similar).
+   - Workspace: `pontuspalmenas/campaign-gate`.
+   - Coordinator model: a strong reasoning model (Grok 4.7 or your preferred frontier). Workers for tight tickets can still be Composer.
+4. Seed Project context once (Preferences / notes), in plain lines, for example:
+   - Implement only the GitHub issue named in the kickoff.
+   - Do not edit `src/campaign.ts` to make the hero pass.
+   - Do not merge. Do not edit `.github/`, `AGENTS.md`, or `.cursor/` unless asked.
+   - Prefer Composer for a fully specified ticket; escalate the model if requirements are ambiguous.
+   - Open a non-draft PR, run `npm test` and `npm run build`, leave CI and Bugbot for the human.
+5. Optional: ask the coordinator to watch the repo’s PRs or a Slack channel (subscriptions / Listening). Only if a rehearsal proves it. Not required for the kickoff.
+6. Dry-run from the **Project**: tell the coordinator to implement issue #1 with one worker. Close that PR without merging. Keep the tab. Confirm you stayed in the coordinator chat while a worker appeared under the Project.
+7. Rehearse the **fallback**: start a Cloud Agent directly on issue #1 if Projects misbehaves.
+8. Ask for extra usage. A Project coordinator plus a worker plus Bugbot spends it.
 
 ## Reset after a dry run
 
@@ -30,22 +54,56 @@ It closes open pull requests without merging, deletes their remote branches, and
 
 On interview day, close the dry-run PR yourself and keep that browser tab as the fallback. Run the script only when you want a clean re-run.
 
-The fallback you can trust without an automation: in the Agents Window, start a Cloud Agent on the open issue and choose Composer. The issue is already specified. Composer is the right model. Name Grok and a frontier model as the other choices, and say when you would switch: a frontier model when the design is still ambiguous, Composer when the acceptance criteria are this tight.
+## Live surfaces
 
-GitHub will not let you approve your own pull request. Review one decision out loud, then merge once CI is green. Say that an Adobe team would require a different person. Branch protection requires the `ci` check. It does not require a second approving review, because this account is the only reviewer.
+- **Laptop:** `npm run dev` on `main` for the broken page. After the PR exists, `git fetch && git checkout <pr-branch>` to show the checklist. Do not tunnel the cloud VM.
+- **Agents Window → Project:** where you speak to the coordinator.
+- **GitHub:** issue #1, PR, `ci` check, Bugbot comments.
+
+Composer remains the right **worker** model for this ticket. The coordinator can be a stronger model; say that out loud when you pick both.
+
+GitHub will not let you approve your own pull request. Review one decision out loud, then merge once CI is green. Say that an Adobe team would require a different person. Branch protection requires the `ci` check.
 
 ## Run of show
 
 | Time | Do this |
 | --- | --- |
-| 0–3 min | Open the page. Point at the violet brand color, the pale yellow button, the empty legal line, and Publish. |
-| 3–8 min | Agents Window. Show a Cloud Agent and the model picker. Choose Composer and say why. |
-| 8–10 min | Open the prepared issue. Trigger the agent with the rehearsed comment, or start the Cloud Agent on that issue. |
-| 10–18 min | While it runs: it may open a pull request, it may not merge, and it may not rewrite CI. An issue does not override branch protection. |
-| 18–25 min | Walk the diff, the new test, CI, and Bugbot. Comment on one choice. Merge only if CI is green and you are comfortable. |
-| 25–28 min | Trial advice: one squad, one repo, one automation, Bugbot on, compare Composer with the model they already use, count tickets merged and times a person had to step in. |
-| 28–30 min | Their questions. |
+| 0–3 min | Local page. Violet brand, pale yellow CTA, empty legal, Publish still works. |
+| 3–8 min | Agents Window → **Project**. Show the coordinator chat, shared context, and that workers appear under the Project. Line: you talk to the coordinator; it delegates. |
+| 8–10 min | Kick off from the coordinator (short): implement issue #1, one worker, Composer for the worker, do not merge, do not edit the seeded campaign. |
+| 10–18 min | Stay with the coordinator. Open the worker only to show fan-out. Teach: GitHub is the system of record; agents do not replace CI or human merge; Projects hold context across many tickets (Adobe’s real use). |
+| 18–25 min | PR diff, gate tests, CI, Bugbot. Optional: flip local checkout to the PR branch to show Publish disabled. |
+| 25–28 min | Trial advice: one squad, one repo, one **Project**, Bugbot on, compare coordinator vs worker model choice, measure tickets merged and human interventions. |
+| 28–30 min | Questions. |
+
+### Fallback if Projects stalls
+
+At minute ~10, start a Cloud Agent directly on issue #1 with Composer. Say: same worker path the coordinator would have launched; Projects is how a team scales that to a backlog. Then continue the wait-time teaching.
+
+## Kickoff text (coordinator)
+
+Use something this short:
+
+```text
+Implement GitHub issue #1 in this repo.
+
+Constraints:
+- One worker only for this ticket
+- Use Composer for the worker
+- Do not edit src/campaign.ts to make the hero pass
+- Do not merge
+- Do not change .github/, AGENTS.md, or .cursor/
+- Run npm test and npm run build
+- Open a PR that references #1
+```
 
 ## If they ask what you left out
 
-Automations are the always-on form of the handoff you just did. The CLI is there for people who live in a terminal. Security review, Projects for a multi-week migration, and Marketplace templates are what a trial should turn on next. This repo does not deploy, and it does not try to be a factory platform.
+Automations are the always-on form of the same handoff (issue comment → worker) without you opening the Project. The CLI is for people who live in a terminal. Security Review and Marketplace templates are trial follow-ons. Multiplayer Projects (shared board + per-person coordinator) and subscriptions (Slack / schedule / PR events) are how an Adobe org runs this every day—mention if asked; do not configure them live unless rehearsed.
+
+## What not to do in the room
+
+- Do not start three workers for one checklist ticket.
+- Do not depend on remote desktop or a tunnel to the agent VM.
+- Do not route the story through Linear unless it is already connected and rehearsed.
+- Do not treat Projects as a replacement for Bugbot or branch protection.
