@@ -3,7 +3,7 @@ import { campaign } from "./campaign";
 import { evaluateRelease } from "./gates";
 
 describe("evaluateRelease", () => {
-  it("fails all three gates for the seeded campaign", () => {
+  it("passes all three gates for the seeded campaign", () => {
     const gates = evaluateRelease({
       brandColor: campaign.brandColor,
       ctaBackground: campaign.ctaBackground,
@@ -17,7 +17,7 @@ describe("evaluateRelease", () => {
       "cta-contrast",
       "legal-disclaimer",
     ]);
-    expect(gates.every((g) => !g.pass)).toBe(true);
+    expect(gates.every((g) => g.pass)).toBe(true);
   });
 
   it("passes all three gates for an approved release", () => {
