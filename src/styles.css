@@ -3,13 +3,27 @@
   --paper: #efeae2;
   --card: #fffdf9;
   --ink: #1c1c1c;
+  --on-ink: #fffdf9;
   --muted: #5f584f;
   --line: #e3d9cc;
   --signal: #c4371a;
   --hero-paper: #f7f4ef;
+  --hero-ink: #1c1c1c;
+  --hero-muted: #5f584f;
   font-family: "Avenir Next", "Segoe UI", sans-serif;
   color: var(--ink);
   background: var(--paper);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #1a1714;
+  --card: #26211c;
+  --ink: #f4efe8;
+  --on-ink: #1c1c1c;
+  --muted: #b7aa9c;
+  --line: #3d342c;
+  --signal: #e85d45;
 }
 
 * {
@@ -32,7 +46,25 @@ input {
 }
 
 header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
   margin-bottom: 28px;
+}
+
+.theme-toggle {
+  flex: none;
+  margin-top: 4px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .mark {
@@ -83,6 +115,7 @@ h1 {
   padding: 36px 36px 24px;
   border-radius: 14px;
   background: var(--hero-paper);
+  color: var(--hero-ink);
 }
 
 .eyebrow {
@@ -106,7 +139,7 @@ h1 {
 .subcopy {
   max-width: 34ch;
   margin: 18px 0 0;
-  color: var(--muted);
+  color: var(--hero-muted);
   line-height: 1.45;
 }
 
@@ -124,7 +157,7 @@ h1 {
   padding-top: 14px;
   border-top: 1px solid rgba(28, 28, 28, 0.12);
   font-size: 13px;
-  color: var(--muted);
+  color: var(--hero-muted);
 }
 
 .panel {
@@ -206,7 +239,7 @@ h1 {
   border: 0;
   border-radius: 999px;
   background: var(--ink);
-  color: white;
+  color: var(--on-ink);
   font-weight: 700;
   cursor: pointer;
 }
