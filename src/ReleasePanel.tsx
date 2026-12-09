@@ -1,4 +1,5 @@
 import type { Campaign } from "./campaign";
+import { evaluateRelease } from "./gates";
 
 export function ReleasePanel({
   campaign,
@@ -9,6 +10,14 @@ export function ReleasePanel({
   published: boolean;
   onPublish: () => void;
 }) {
+  const gates = evaluateRelease({
+    brandColor: campaign.brandColor,
+    ctaBackground: campaign.ctaBackground,
+    ctaText: campaign.ctaText,
+    disclaimer: campaign.disclaimer,
+  });
+  const releaseReady = gates.every((gate) => gate.pass);
+
   return (
     <aside className="panel" aria-label="Release">
       <p className="panel-kicker">Release</p>
@@ -42,7 +51,22 @@ export function ReleasePanel({
         </div>
       </dl>
 
-      <p className="gap">No release checks yet. Publish is always available.</p>
+      <ul className="checklist" aria-label="Release checklist">
+        {gates.map((gate) => (
+          <li
+            key={gate.id}
+            className={gate.pass ? "checklist-pass" : "checklist-fail"}
+          >
+            <span className="checklist-state" aria-hidden="true">
+              {gate.pass ? "Pass" : "Fail"}
+            </span>
+            <div>
+              <p className="checklist-label">{gate.label}</p>
+              <p className="checklist-detail">{gate.detail}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
 
       {published ? (
         <p className="banner" role="status">
@@ -50,7 +74,12 @@ export function ReleasePanel({
         </p>
       ) : null}
 
-      <button id="publish" type="button" onClick={onPublish}>
+      <button
+        id="publish"
+        type="button"
+        onClick={onPublish}
+        disabled={!releaseReady}
+      >
         Publish
       </button>
     </aside>
