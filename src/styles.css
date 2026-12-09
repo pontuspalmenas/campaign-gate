@@ -186,10 +186,60 @@ h1 {
   border-radius: 4px;
 }
 
-.gap {
-  margin: 8px 0 16px;
+.gates {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.gate {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.gate-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gate-pass .gate-status {
+  background: #e7f3ea;
+  color: #14532d;
+}
+
+.gate-fail .gate-status {
+  background: #fdeceb;
+  color: #9a3412;
+}
+
+.gate-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.gate-label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.gate-detail {
+  margin: 0;
   color: var(--muted);
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .banner {
