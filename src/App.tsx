@@ -2,6 +2,7 @@ import { useState } from "react";
 import { campaign } from "./campaign";
 import { Hero } from "./Hero";
 import { ReleasePanel } from "./ReleasePanel";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function App() {
   const [published, setPublished] = useState(false);
@@ -16,6 +17,7 @@ export function App() {
             One seasonal homepage, checked before it leaves the building.
           </p>
         </div>
+        <ThemeToggle />
       </header>
       <main className="stage">
         <Hero campaign={campaign} />
